@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Face Attendance System{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card primary">
+                <div class="stat-icon">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+                <div class="stat-value">{{ stats.total_users }}</div>
+                <div class="stat-label">Total Registered Users</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card success">
+                <div class="stat-icon">
+                    <i class="bi bi-check-circle-fill"></i>
+                </div>
+                <div class="stat-value">{{ stats.today_present }}</div>
+                <div class="stat-label">Present Today</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card warning">
+                <div class="stat-icon">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                </div>
+                <div class="stat-value">{{ stats.today_absent }}</div>
+                <div class="stat-label">Absent Today</div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="stat-card danger">
+                <div class="stat-icon">
+                    <i class="bi bi-question-circle-fill"></i>
+                </div>
+                <div class="stat-value">{{ stats.unknown_attempts }}</div>
+                <div class="stat-label">Unknown Attempts</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <!-- Weekly Chart -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-bar-chart me-2"></i>Weekly Attendance</span>
+                    <span class="badge bg-primary">{{ stats.attendance_rate }}% Today</span>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="col-lg-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <i class="bi bi-lightning-fill me-2"></i>Quick Actions
+                </div>
+                <div class="card-body d-flex flex-column gap-3">
+                    <a href="{{ url_for('attendance.camera') }}" class="btn btn-primary">
+                        <i class="bi bi-camera-video-fill me-2"></i>Start Attendance
+                    </a>
+                    <a href="{{ url_for('users.register') }}" class="btn btn-success">
+                        <i class="bi bi-person-plus-fill me-2"></i>Register New User
+                    </a>
+                    <a href="{{ url_for('attendance.records') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-clipboard-data me-2"></i>View Records
+                    </a>
+                    <a href="{{ url_for('reports.index') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-bar-chart-line me-2"></i>View Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Attendance -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-clock-history me-2"></i>Today's Recent Attendance</span>
+            <a href="{{ url_for('attendance.records') }}" class="btn btn-sm btn-outline-primary">View All</a>
+        </div>
+        <div class="card-body p-0">
+            {% if stats.recent_attendance %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>ID</th>
+                            <th>Time In</th>
+                            <th>Time Out</th>
+                            <th>Confidence</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in stats.recent_attendance %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if record.user and record.user.image_path %}
+                                    <img src="{{ url_for('static', filename=record.user.image_path) }}"
+                                        class="user-avatar" alt="">
+                                    {% else %}
+                                    <div class="user-avatar-placeholder">
+                                        {{ record.user.full_name[0] if record.user else '?' }}
+                                    </div>
+                                    {% endif %}
+                                    <span>{{ record.user.full_name if record.user else 'N/A' }}</span>
+                                </div>
+                            </td>
+                            <td><code>{{ record.user.user_code if record.user else 'N/A' }}</code></td>
+                            <td>{{ record.time_in.strftime('%H:%M:%S') if record.time_in else '-' }}</td>
+                            <td>{{ record.time_out.strftime('%H:%M:%S') if record.time_out else '-' }}</td>
+                            <td>
+                                {% if record.confidence_score %}
+                                <span class="badge bg-info">{{ "%.0f%%"|format(record.confidence_score * 100) }}</span>
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td><span class="badge badge-status badge-{{ record.status }}">{{ record.status }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <i class="bi bi-calendar-x"></i>
+                <h5>No attendance recorded today</h5>
+                <p>Start the face recognition camera to begin marking attendance.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        const data = await fetchJSON('/api/weekly-chart');
+        if (!data) return;
+
+        const ctx = document.getElementById('weeklyChart');
+        if (!ctx) return;
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: data.labels,
+                datasets: [{
+                    label: 'Present',
+                    data: data.values,
+                    backgroundColor: 'rgba(67, 97, 238, 0.7)',
+                    borderColor: 'rgba(67, 97, 238, 1)',
+                    borderWidth: 2,
+                    borderRadius: 8,
+                    borderSkipped: false,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { stepSize: 1, color: '#6c757d' },
+                        grid: { color: 'rgba(0,0,0,0.05)' }
+                    },
+                    x: {
+                        ticks: { color: '#6c757d' },
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

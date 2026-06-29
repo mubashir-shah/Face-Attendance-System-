@@ -1,0 +1,32 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# SQLite Database
+database/*.db
+*.sqlite3
+
+# Uploads and User Images
+static/captured_faces/*
+static/unknown_faces/*
+!static/captured_faces/.gitkeep
+!static/unknown_faces/.gitkeep
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# MacOS
+.DS_Store

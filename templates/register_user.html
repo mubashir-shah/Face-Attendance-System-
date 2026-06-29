@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Register User — Face Attendance System{% endblock %}
+{% block page_title %}Register New User{% endblock %}
+
+{% block extra_css %}
+<style>
+    .capture-section {
+        background: var(--bg-input);
+        border: 2px dashed var(--border-color);
+        border-radius: var(--radius-md);
+        padding: 24px;
+        text-align: center;
+        transition: var(--transition);
+    }
+
+    .capture-section:hover {
+        border-color: var(--primary);
+    }
+
+    .captured-preview {
+        max-width: 200px;
+        border-radius: var(--radius-sm);
+        margin-top: 12px;
+        box-shadow: var(--shadow-sm);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <div class="row g-4">
+        <!-- Registration Form -->
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-person-plus-fill me-2"></i>User Information
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('users.register') }}" enctype="multipart/form-data"
+                        id="registerForm">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Full Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="full_name"
+                                    value="{{ data.get('full_name', '') }}" required placeholder="John Doe">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Roll Number / Employee ID <span
+                                        class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="user_code"
+                                    value="{{ data.get('user_code', '') }}" required placeholder="EMP-001">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Department <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="department"
+                                    value="{{ data.get('department', '') }}" required placeholder="Computer Science"
+                                    list="deptList">
+                                <datalist id="deptList">
+                                    <option value="Computer Science">
+                                    <option value="Engineering">
+                                    <option value="Business">
+                                    <option value="Arts">
+                                    <option value="Science">
+                                    <option value="IT">
+                                    <option value="HR">
+                                    <option value="Finance">
+                                </datalist>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Email <span class="text-danger">*</span></label>
+                                <input type="email" class="form-control" name="email"
+                                    value="{{ data.get('email', '') }}" required placeholder="john@example.com">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" name="phone" value="{{ data.get('phone', '') }}"
+                                    placeholder="+92 300 1234567">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Class / Designation</label>
+                                <input type="text" class="form-control" name="class_or_designation"
+                                    value="{{ data.get('class_or_designation', '') }}" placeholder="BSCS-8A / Manager">
+                            </div>
+                        </div>
+
+                        <!-- Hidden field for captured face image -->
+                        <input type="hidden" name="face_image_data" id="faceImageData">
+
+                        <hr class="my-4">
+
+                        <!-- Face Image Section -->
+                        <h6 class="mb-3"><i class="bi bi-camera me-2"></i>Face Image (Required for Recognition)</h6>
+
+                        <div class="row g-3">
+                            <!-- Option 1: Webcam Capture -->
+                            <div class="col-md-6">
+                                <div class="capture-section">
+                                    <h6 class="mb-2">📸 Capture from Webcam</h6>
+                                    <p class="text-muted small mb-3">Use your camera to take a photo</p>
+
+                                    <button type="button" class="btn btn-primary btn-sm" id="startWebcamBtn"
+                                        onclick="startWebcam()">
+                                        <i class="bi bi-camera me-1"></i>Open Camera
+                                    </button>
+
+                                    <div id="webcamPreview" class="webcam-preview mx-auto mt-3" style="display:none;">
+                                        <video id="webcamVideo" autoplay playsinline></video>
+                                    </div>
+                                    <canvas id="webcamCanvas" style="display:none;"></canvas>
+
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-success btn-sm" id="captureBtn"
+                                            onclick="capturePhoto()" style="display:none;">
+                                            <i class="bi bi-camera-fill me-1"></i>Capture
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" id="retakeBtn"
+                                            onclick="retakePhoto()" style="display:none;">
+                                            <i class="bi bi-arrow-counterclockwise me-1"></i>Retake
+                                        </button>
+                                    </div>
+
+                                    <img id="capturedImage" class="captured-preview" style="display:none;"
+                                        alt="Captured face">
+                                </div>
+                            </div>
+
+                            <!-- Option 2: Upload Image -->
+                            <div class="col-md-6">
+                                <div class="capture-section">
+                                    <h6 class="mb-2">📁 Upload Image</h6>
+                                    <p class="text-muted small mb-3">Upload a clear face photo</p>
+                                    <input type="file" class="form-control" name="face_image" accept="image/*"
+                                        id="faceImageUpload">
+                                    <img id="uploadPreview" class="captured-preview" style="display:none;"
+                                        alt="Uploaded face">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-person-check me-2"></i>Register User
+                            </button>
+                            <a href="{{ url_for('users.manage') }}" class="btn btn-outline-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Sidebar -->
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header"><i class="bi bi-info-circle me-2"></i>Guidelines</div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0" style="font-size:0.85rem;">
+                        <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Use a clear, well-lit face
+                            photo</li>
+                        <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Face should be centered
+                            and looking forward</li>
+                        <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Avoid sunglasses or face
+                            coverings</li>
+                        <li class="mb-2"><i class="bi bi-check2-circle text-success me-2"></i>Only one person per image
+                        </li>
+                        <li><i class="bi bi-check2-circle text-success me-2"></i>User code must be unique</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><i class="bi bi-shield-check me-2"></i>Privacy Notice</div>
+                <div class="card-body">
+                    <p class="text-muted small mb-0">
+                        Face images are stored securely and used only for attendance verification.
+                        Data is processed locally and never shared with third parties.
+                        By registering, you consent to face data collection for attendance purposes.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script>
+    // Upload preview
+    document.getElementById('faceImageUpload')?.addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const preview = document.getElementById('uploadPreview');
+                preview.src = ev.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+</script>
+{% endblock %}

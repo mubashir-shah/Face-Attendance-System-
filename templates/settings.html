@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Settings — Face Attendance System{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Privacy Banner -->
+    <div class="privacy-banner">
+        <h4><i class="bi bi-shield-lock me-2"></i>Privacy & Data Protection</h4>
+        <p>
+            This system processes biometric (face) data solely for attendance verification purposes.
+            All data is stored locally and securely. Face encodings are mathematical representations —
+            original face images are only kept for administrative purposes and can be deleted at any time.
+            We adhere to consent-based design principles.
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <!-- System Information -->
+        <div class="col-md-6">
+            <div class="settings-section">
+                <h5><i class="bi bi-info-circle text-primary"></i>System Information</h5>
+                <table class="table table-sm">
+                    <tbody>
+                        <tr>
+                            <td class="fw-semibold">Application</td>
+                            <td>Face Attendance System</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Version</td>
+                            <td>1.0.0</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Backend</td>
+                            <td>Flask + SQLAlchemy</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Face Recognition</td>
+                            <td>face_recognition (dlib)</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Database</td>
+                            <td>SQLite</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Registered Users</td>
+                            <td>{{ user_count }}</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Unknown Face Logs</td>
+                            <td>{{ unknown_count }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Recognition Settings -->
+        <div class="col-md-6">
+            <div class="settings-section">
+                <h5><i class="bi bi-sliders text-primary"></i>Recognition Settings</h5>
+                <table class="table table-sm">
+                    <tbody>
+                        <tr>
+                            <td class="fw-semibold">Tolerance</td>
+                            <td>0.45 (lower = stricter)</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Model</td>
+                            <td>HOG (CPU optimized)</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Cooldown</td>
+                            <td>300 seconds (5 min)</td>
+                        </tr>
+                        <tr>
+                            <td class="fw-semibold">Confidence Threshold</td>
+                            <td>55%</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Settings can be modified in <code>config.py</code>.
+                </p>
+            </div>
+        </div>
+
+        <!-- Admin Account -->
+        <div class="col-md-6">
+            <div class="settings-section">
+                <h5><i class="bi bi-person-gear text-primary"></i>Admin Account</h5>
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="user-avatar-placeholder" style="width:50px;height:50px;font-size:1.2rem;">
+                        {{ current_user.username[0]|upper }}
+                    </div>
+                    <div>
+                        <div class="fw-semibold">{{ current_user.username }}</div>
+                        <small class="text-muted">{{ current_user.email }}</small>
+                    </div>
+                </div>
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-info-circle me-1"></i>
+                    To change admin credentials, update the database directly or use the init script.
+                </p>
+            </div>
+        </div>
+
+        <!-- Data Management -->
+        <div class="col-md-6">
+            <div class="settings-section">
+                <h5><i class="bi bi-database text-primary"></i>Data Management</h5>
+                <p class="text-muted small">Manage your attendance data and backups.</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('attendance.export_csv') }}" class="btn btn-sm btn-outline-success">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export All CSV
+                    </a>
+                    <a href="{{ url_for('attendance.export_pdf') }}" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-file-earmark-pdf me-1"></i>Export All PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Consent & Privacy Policy -->
+        <div class="col-12">
+            <div class="settings-section">
+                <h5><i class="bi bi-file-text text-primary"></i>Consent & Privacy Policy</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Data Collection</h6>
+                        <ul class="small text-muted">
+                            <li>Face images are captured with user consent</li>
+                            <li>Face encodings (128-dimensional vectors) are stored for matching</li>
+                            <li>Attendance records include date, time, and confidence scores</li>
+                            <li>Unknown face images are stored for security review</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Data Usage & Rights</h6>
+                        <ul class="small text-muted">
+                            <li>Data is used solely for attendance tracking</li>
+                            <li>No data is shared with third parties</li>
+                            <li>All processing occurs locally on this server</li>
+                            <li>Users can request deletion of their biometric data</li>
+                            <li>Admin can delete all user data through the management panel</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

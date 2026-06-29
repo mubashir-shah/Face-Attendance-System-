@@ -1,0 +1,325 @@
+{% extends "base.html" %}
+{% block title %}Reports — Face Attendance System{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Report Type Tabs -->
+    <ul class="nav nav-pills mb-4" id="reportTabs">
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if report_type == 'daily' }}"
+                href="{{ url_for('reports.index', type='daily') }}">
+                <i class="bi bi-calendar-day me-1"></i>Daily
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if report_type == 'weekly' }}"
+                href="{{ url_for('reports.index', type='weekly') }}">
+                <i class="bi bi-calendar-week me-1"></i>Weekly
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if report_type == 'monthly' }}"
+                href="{{ url_for('reports.index', type='monthly') }}">
+                <i class="bi bi-calendar-month me-1"></i>Monthly
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ 'active' if report_type == 'individual' }}"
+                href="{{ url_for('reports.index', type='individual') }}">
+                <i class="bi bi-person me-1"></i>Individual
+            </a>
+        </li>
+    </ul>
+
+    <!-- Daily Report -->
+    {% if report_type == 'daily' %}
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <div class="fs-1 fw-bold" style="color:var(--primary);">{{ daily.attendance_rate }}%</div>
+                <div class="text-muted">Attendance Rate</div>
+                <hr>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="fw-bold text-success">{{ daily.present_count }}</div>
+                        <small class="text-muted">Present</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-danger">{{ daily.absent_count }}</div>
+                        <small class="text-muted">Absent</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold" style="color:var(--primary);">{{ daily.total_users }}</div>
+                        <small class="text-muted">Total</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-pie-chart me-2"></i>Department-wise Attendance ({{
+                    selected_date.strftime('%Y-%m-%d') }})
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="deptChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Present Records -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">Present Today ({{ selected_date.strftime('%Y-%m-%d') }})</div>
+                <div class="card-body p-0">
+                    {% if daily.present_records %}
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Name</th>
+                                    <th>Code</th>
+                                    <th>Department</th>
+                                    <th>Time In</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for r in daily.present_records %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ r.user.full_name if r.user else 'N/A' }}</td>
+                                    <td><code>{{ r.user.user_code if r.user else 'N/A' }}</code></td>
+                                    <td>{{ r.user.department if r.user else 'N/A' }}</td>
+                                    <td>{{ r.time_in.strftime('%H:%M:%S') if r.time_in else '-' }}</td>
+                                    <td>{% if r.confidence_score %}<span class="badge bg-info">{{
+                                            "%.0f%%"|format(r.confidence_score * 100) }}</span>{% else %}-{% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state"><i class="bi bi-emoji-neutral"></i>
+                        <h5>No records yet</h5>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Weekly Report -->
+    {% if report_type == 'weekly' %}
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <div class="fs-1 fw-bold" style="color:var(--primary);">{{ weekly.average_rate }}%</div>
+                <div class="text-muted">Average Weekly Rate</div>
+                <hr>
+                <small class="text-muted">{{ weekly.start_date.strftime('%b %d') }} — {{ weekly.end_date.strftime('%b
+                    %d, %Y') }}</small>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-graph-up me-2"></i>Weekly Trend</div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="weeklyTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">Daily Breakdown</div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Day</th>
+                                    <th>Date</th>
+                                    <th>Present</th>
+                                    <th>Absent</th>
+                                    <th>Rate</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for d in weekly.daily_data %}
+                                <tr>
+                                    <td>{{ d.day_name }}</td>
+                                    <td>{{ d.date.strftime('%Y-%m-%d') }}</td>
+                                    <td><span class="badge badge-status badge-present">{{ d.present }}</span></td>
+                                    <td><span class="badge badge-status badge-absent">{{ d.absent }}</span></td>
+                                    <td>{{ d.rate }}%</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Monthly Report -->
+    {% if report_type == 'monthly' %}
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <div class="fs-1 fw-bold" style="color:var(--primary);">{{ monthly.average_rate }}%</div>
+                <div class="text-muted">Average Monthly Rate</div>
+                <hr>
+                <small class="text-muted">{{ monthly.start_date.strftime('%B %Y') }}</small>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header"><i class="bi bi-graph-up me-2"></i>Monthly Trend</div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Individual Report -->
+    {% if report_type == 'individual' %}
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">Select User</div>
+                <div class="card-body">
+                    <select class="form-select" id="userSelect" onchange="loadUserReport(this.value)">
+                        <option value="">-- Select User --</option>
+                        {% for u in users %}
+                        <option value="{{ u.id }}" {{ 'selected' if user_id|string==u.id|string }}>{{ u.full_name }} ({{
+                            u.user_code }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8" id="individualResults">
+            {% if individual_report %}
+            <div class="card text-center p-4">
+                <h5>{{ individual_report.user.full_name }}</h5>
+                <p class="text-muted">{{ individual_report.user.user_code }} — {{ individual_report.user.department }}
+                </p>
+                <div class="fs-1 fw-bold" style="color:var(--primary);">{{ individual_report.attendance_percentage }}%
+                </div>
+                <div class="text-muted">Attendance Percentage</div>
+                <hr>
+                <div class="row">
+                    <div class="col-4">
+                        <div class="fw-bold">{{ individual_report.total_days }}</div><small class="text-muted">Total
+                            Days</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-success">{{ individual_report.present_days }}</div><small
+                            class="text-muted">Present</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fw-bold text-danger">{{ individual_report.absent_days }}</div><small
+                            class="text-muted">Absent</small>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card">
+                <div class="card-body empty-state">
+                    <i class="bi bi-person-lines-fill"></i>
+                    <h5>Select a user to view their report</h5>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        // Department chart (daily)
+        const deptCtx = document.getElementById('deptChart');
+        if (deptCtx) {
+            const data = await fetchJSON('/reports/api/department-chart?date={{ selected_date.strftime("%Y-%m-%d") }}');
+            if (data && data.labels.length > 0) {
+                new Chart(deptCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            data: data.present,
+                            backgroundColor: ['#4361ee', '#06d6a0', '#fca311', '#f72585', '#4cc9f0', '#7209b7'],
+                            borderWidth: 2, borderColor: 'var(--bg-card)'
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+        }
+
+        // Weekly trend chart
+        const weeklyCtx = document.getElementById('weeklyTrendChart');
+        if (weeklyCtx) {
+            const labels = [{% for d in weekly.daily_data %} '{{ d.day_name }}', {% endfor %}];
+    const values = [{% for d in weekly.daily_data %}{ { d.present } }, {% endfor %}];
+    new Chart(weeklyCtx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Present', data: values,
+                borderColor: '#4361ee', backgroundColor: 'rgba(67,97,238,0.1)',
+                fill: true, tension: 0.4, borderWidth: 3,
+                pointBackgroundColor: '#4361ee', pointRadius: 5
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+    }
+
+    // Monthly trend chart
+    const monthlyCtx = document.getElementById('monthlyTrendChart');
+    if (monthlyCtx) {
+        const labels = [{% for d in monthly.daily_data %} '{{ d.date.strftime("%d") }}', {% endfor %}];
+    const values = [{% for d in monthly.daily_data %}{ { d.present } }, {% endfor %}];
+    new Chart(monthlyCtx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Present', data: values,
+                backgroundColor: 'rgba(67,97,238,0.6)', borderColor: '#4361ee',
+                borderWidth: 1, borderRadius: 4
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+    }
+});
+
+    function loadUserReport(userId) {
+        if (userId) {
+            window.location.href = '{{ url_for("reports.index") }}?type=individual&user_id=' + userId;
+        }
+    }
+</script>
+{% endblock %}

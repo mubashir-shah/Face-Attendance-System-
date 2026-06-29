@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}Attendance Records — Face Attendance System{% endblock %}
+{% block page_title %}Attendance Records{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+    <!-- Export & Filter Bar -->
+    <div class="filter-bar">
+        <form method="GET" action="{{ url_for('attendance.records') }}">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label small">From Date</label>
+                    <input type="date" class="form-control form-control-sm" name="date_from" value="{{ date_from }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">To Date</label>
+                    <input type="date" class="form-control form-control-sm" name="date_to" value="{{ date_to }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Search</label>
+                    <input type="text" class="form-control form-control-sm" name="search" value="{{ search }}"
+                        placeholder="Name or ID...">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Department</label>
+                    <select class="form-select form-select-sm" name="department">
+                        <option value="">All Departments</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept }}" {{ 'selected' if department==dept }}>{{ dept }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Status</label>
+                    <select class="form-select form-select-sm" name="status">
+                        <option value="">All Status</option>
+                        <option value="present" {{ 'selected' if status=='present' }}>Present</option>
+                        <option value="absent" {{ 'selected' if status=='absent' }}>Absent</option>
+                        <option value="late" {{ 'selected' if status=='late' }}>Late</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm flex-fill">
+                            <i class="bi bi-funnel me-1"></i>Filter
+                        </button>
+                        <a href="{{ url_for('attendance.records') }}" class="btn btn-outline-secondary btn-sm"
+                            title="Reset">
+                            <i class="bi bi-x-lg"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Export Buttons -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <p class="text-muted mb-0 small">
+            Showing {{ records.items|length }} of {{ records.total }} records
+        </p>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('attendance.export_csv', date_from=date_from, date_to=date_to) }}"
+                class="btn btn-sm btn-outline-success">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV
+            </a>
+            <a href="{{ url_for('attendance.export_pdf', date_from=date_from, date_to=date_to) }}"
+                class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- Attendance Table -->
+    <div class="table-container">
+        {% if records.items %}
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>User</th>
+                        <th>User Code</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th>Time In</th>
+                        <th>Time Out</th>
+                        <th>Confidence</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for record in records.items %}
+                    <tr>
+                        <td>{{ loop.index + (records.page - 1) * records.per_page }}</td>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                {% if record.user and record.user.image_path %}
+                                <img src="{{ url_for('static', filename=record.user.image_path) }}" class="user-avatar"
+                                    alt="">
+                                {% else %}
+                                <div class="user-avatar-placeholder">{{ record.user.full_name[0] if record.user else '?'
+                                    }}</div>
+                                {% endif %}
+                                {{ record.user.full_name if record.user else 'N/A' }}
+                            </div>
+                        </td>
+                        <td><code>{{ record.user.user_code if record.user else 'N/A' }}</code></td>
+                        <td>{{ record.user.department if record.user else 'N/A' }}</td>
+                        <td>{{ record.date.strftime('%Y-%m-%d') if record.date else '-' }}</td>
+                        <td>{{ record.time_in.strftime('%H:%M:%S') if record.time_in else '-' }}</td>
+                        <td>{{ record.time_out.strftime('%H:%M:%S') if record.time_out else '-' }}</td>
+                        <td>
+                            {% if record.confidence_score %}
+                            <span class="badge bg-info">{{ "%.0f%%"|format(record.confidence_score * 100) }}</span>
+                            {% else %}
+                            -
+                            {% endif %}
+                        </td>
+                        <td><span class="badge badge-status badge-{{ record.status }}">{{ record.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if records.pages > 1 %}
+        <div class="d-flex justify-content-center py-3">
+            <nav>
+                <ul class="pagination mb-0">
+                    {% if records.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link"
+                            href="{{ url_for('attendance.records', page=records.prev_num, date_from=date_from, date_to=date_to, search=search, department=department, status=status) }}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% for p in records.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                    {% if p %}
+                    <li class="page-item {{ 'active' if p == records.page }}">
+                        <a class="page-link"
+                            href="{{ url_for('attendance.records', page=p, date_from=date_from, date_to=date_to, search=search, department=department, status=status) }}">{{
+                            p }}</a>
+                    </li>
+                    {% else %}
+                    <li class="page-item disabled"><span class="page-link">…</span></li>
+                    {% endif %}
+                    {% endfor %}
+                    {% if records.has_next %}
+                    <li class="page-item">
+                        <a class="page-link"
+                            href="{{ url_for('attendance.records', page=records.next_num, date_from=date_from, date_to=date_to, search=search, department=department, status=status) }}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <div class="empty-state">
+            <i class="bi bi-clipboard-x"></i>
+            <h5>No attendance records found</h5>
+            <p>Try adjusting your filters or start the face recognition camera to record attendance.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
